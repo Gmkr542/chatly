@@ -13,7 +13,10 @@
     "@supabase/supabase-js": "^2.49.1",
     "lucide-react": "^1.61.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@capacitor/app": "^7.0.0",
+  "@capacitor/browser": "^7.0.0",
+  "@capacitor/core": "^7.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.2",
