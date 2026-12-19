@@ -32,9 +32,10 @@ jobs:
           npm install
           npm run build
 
-      - name: Sync Capacitor Android
+      - name: Install Capacitor and Sync Android
         run: |
-          npx cap add android || true
+          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap add android
           npx cap sync android
 
       - name: Build Debug APK
