@@ -24,19 +24,40 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Install dependencies and build web bundle
+      - name: Install dependencies and Capacitor v7 plugins
+        run: |
+          npm install
+          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app@7 @capacitor/browser@7
+
+      - name: Build web bundle
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-        run: |
-          npm install
-          npm run build
+        run: npm run build
 
-      - name: Install Capacitor and Sync Android
+      - name: Add and Sync Android
         run: |
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap add android
           npx cap sync android
+
+      - name: Register Google Login Deep Link in AndroidManifest.xml
+        run: |
+          python3 -c '
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r") as f:
+              content = f.read()
+          intent = """
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.chatly.app" android:host="login-callback" />
+            </intent-filter>
+          """
+          content = content.replace("</activity>", intent + "\n        </activity>", 1)
+          with open(path, "w") as f:
+              f.write(content)
+          '
 
       - name: Build Debug APK
         working-directory: android
