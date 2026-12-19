@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Capacitor } from "@capacitor/core";
+import { App as CapApp } from "@capacitor/app";
+import { Browser } from "@capacitor/browser";
 import { MessageCircle, LogOut, UserRound, Settings, X, Camera, Save, Search, Bell, Heart, MoreHorizontal, Grid3X3, Minimize2, Maximize2, ArrowLeft, Home, Compass } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { getStoredValue, getStoredJSON, setStoredValue, setStoredJSON } from "./lib/safeStorage.js";
@@ -254,6 +257,47 @@ export default function App() {
       });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !Capacitor.isNativePlatform()) return;
+
+    const handleCallbackUrl = async (url) => {
+      if (!url || !url.startsWith("com.chatly.app://login-callback")) return;
+
+      await Browser.close().catch(() => {});
+
+      const parsedUrl = new URL(url);
+      const code = parsedUrl.searchParams.get("code");
+
+      if (code) {
+        await supabase.auth.exchangeCodeForSession(code);
+        return;
+      }
+
+      const hashParams = new URLSearchParams(parsedUrl.hash.replace(/^#/, ""));
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+
+      if (accessToken && refreshToken) {
+        await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken
+        });
+      }
+    };
+
+    CapApp.getLaunchUrl().then((launch) => {
+      if (launch?.url) handleCallbackUrl(launch.url);
+    });
+
+    const listener = CapApp.addListener("appUrlOpen", ({ url }) => {
+      handleCallbackUrl(url);
+    });
+
+    return () => {
+      listener.then((handle) => handle.remove());
+    };
   }, []);
 
   useEffect(() => {
