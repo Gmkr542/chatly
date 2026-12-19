@@ -13,8 +13,16 @@ import { supabase } from "../lib/supabase";
 
 const NATIVE_REDIRECT_URL = "com.chatly.app://login-callback";
 
+const isNativeApp = () => {
+  try {
+    return Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "web";
+  } catch {
+    return false;
+  }
+};
+
 const authRedirectUrl = () => {
-  if (Capacitor.isNativePlatform()) {
+  if (isNativeApp()) {
     return NATIVE_REDIRECT_URL;
   }
   return import.meta.env.VITE_AUTH_REDIRECT_URL || window.location.origin;
@@ -55,28 +63,31 @@ export default function Auth() {
     setBusy(true);
     showMessage("");
 
-    const isNative = Capacitor.isNativePlatform();
+    const native = isNativeApp();
 
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: authRedirectUrl(),
-          skipBrowserRedirect: isNative
+          skipBrowserRedirect: native
         }
       });
 
       if (error) throw error;
 
-      if (isNative && data?.url) {
+      if (native) {
+        if (!data?.url) {
+          throw new Error("No Google sign-in URL returned from Supabase.");
+        }
         await Browser.open({ url: data.url });
-        setBusy(false);
       }
     } catch (error) {
       showMessage(
-        error.message || "Google sign-in could not be started. Please try again.",
+        error?.message || "Google sign-in could not be started. Please try again.",
         "error"
       );
+    } finally {
       setBusy(false);
     }
   }
