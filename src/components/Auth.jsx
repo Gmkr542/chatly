@@ -1,5 +1,6 @@
-
 import { useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
 import {
   MessageCircle,
   ArrowLeft,
@@ -10,8 +11,14 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
-const authRedirectUrl = () =>
-  import.meta.env.VITE_AUTH_REDIRECT_URL || window.location.origin;
+const NATIVE_REDIRECT_URL = "com.chatly.app://login-callback";
+
+const authRedirectUrl = () => {
+  if (Capacitor.isNativePlatform()) {
+    return NATIVE_REDIRECT_URL;
+  }
+  return import.meta.env.VITE_AUTH_REDIRECT_URL || window.location.origin;
+};
 
 export default function Auth() {
   const [mode, setMode] = useState("login");
@@ -48,15 +55,23 @@ export default function Auth() {
     setBusy(true);
     showMessage("");
 
+    const isNative = Capacitor.isNativePlatform();
+
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: authRedirectUrl()
+          redirectTo: authRedirectUrl(),
+          skipBrowserRedirect: isNative
         }
       });
 
       if (error) throw error;
+
+      if (isNative && data?.url) {
+        await Browser.open({ url: data.url });
+        setBusy(false);
+      }
     } catch (error) {
       showMessage(
         error.message || "Google sign-in could not be started. Please try again.",
