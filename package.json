@@ -14,9 +14,9 @@
     "lucide-react": "^1.61.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@capacitor/app": "^7.0.0",
-  "@capacitor/browser": "^7.0.0",
-  "@capacitor/core": "^7.0.0"
+    "@capacitor/app": "^9.0.2",
+  "@capacitor/browser": "^9.0.2",
+  "@capacitor/core": "^9.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.2",
